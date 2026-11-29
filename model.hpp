@@ -28,8 +28,18 @@ Power power(double V) {
     double c = V * cos(r.alpha);
     double s = V * sin(r.alpha);
 
-    double v = sqrt(vh2);   // пока как в висении
+    // Ньютон для v_i * sqrt(c^2 + (s + v_i)^2) = v_h^2
+    double v = sqrt(vh2);
     r.iters = 0;
+    for (int k = 0; k < 50; k++) {
+        r.iters++;
+        double U = sqrt(c * c + (s + v) * (s + v));
+        double f = v * U - vh2;
+        double df = U + v * (s + v) / U;
+        double dv = f / df;
+        v -= dv;
+        if (fabs(dv) < 1e-12) break;
+    }
     r.vi = v;
 
     r.Pi = kappa * r.T * r.vi;

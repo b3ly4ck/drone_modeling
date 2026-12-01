@@ -47,3 +47,26 @@ Power power(double V) {
     r.P = (r.Pi + r.PD) / eta + Pc;
     return r;
 }
+
+// расход энергии на км, Вт*ч/км
+double energy_per_km(double V) {
+    return power(V).P / V / 3.6;
+}
+
+// золотое сечение, минимум f на [a, b]
+template <class F>
+double golden(F f, double a, double b) {
+    double r = (sqrt(5.0) - 1) / 2;
+    double x1 = b - r * (b - a), x2 = a + r * (b - a);
+    double f1 = f(x1), f2 = f(x2);
+    while (b - a > 1e-7) {
+        if (f1 < f2) {
+            b = x2; x2 = x1; f2 = f1;
+            x1 = b - r * (b - a); f1 = f(x1);
+        } else {
+            a = x1; x1 = x2; f1 = f2;
+            x2 = a + r * (b - a); f2 = f(x2);
+        }
+    }
+    return (a + b) / 2;
+}

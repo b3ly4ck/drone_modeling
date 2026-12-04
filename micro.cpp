@@ -107,9 +107,35 @@ int main(int argc, char** argv) {
         float cx = 430, cy = 300;
         drawDrone(w, cx, cy, p, spin);
 
-        char buf[64];
-        snprintf(buf, sizeof buf, "V = %.1f м/с", V);
-        text(w, buf, 15, 15, 20);
+        // силы: вес, тяга, сопротивление (2.5 пикселя на ньютон)
+        float k = 2.5f, W = m * g;
+        arrow(w, {cx, cy}, {cx, cy + W * k}, sf::Color(90, 90, 90));
+        sf::Vector2f tipT(cx + sin(p.alpha) * p.T * k, cy - cos(p.alpha) * p.T * k);
+        arrow(w, {cx, cy}, tipT, sf::Color(30, 90, 200));
+        arrow(w, {cx, cy}, {cx - float(p.D) * k, cy}, sf::Color(210, 60, 40));
+        text(w, "mg", cx + 8, cy + W * k - 20, 20, sf::Color(90, 90, 90));
+        text(w, "T", tipT.x + 8, tipT.y - 10, 20, sf::Color(30, 90, 200));
+        if (p.D > 1) text(w, "D", cx - p.D * k - 22, cy + 2, 20, sf::Color(210, 60, 40));
+
+        // подложки под текст и график
+        sf::RectangleShape box(sf::Vector2f(330, 190));
+        box.setPosition(8, 10);
+        box.setFillColor(sf::Color(255, 255, 255, 200));
+        w.draw(box);
+
+        char buf[200];
+        float y = 15;
+        snprintf(buf, sizeof buf, "V     = %5.1f м/с", V);              text(w, buf, 15, y, 20); y += 26;
+        snprintf(buf, sizeof buf, "наклон= %5.1f град", p.alpha * 180 / PI); text(w, buf, 15, y, 20); y += 26;
+        snprintf(buf, sizeof buf, "D     = %5.1f Н", p.D);              text(w, buf, 15, y, 20); y += 26;
+        snprintf(buf, sizeof buf, "T     = %5.1f Н", p.T);              text(w, buf, 15, y, 20); y += 26;
+        snprintf(buf, sizeof buf, "v_i   = %5.2f м/с (%d итер.)", p.vi, p.iters); text(w, buf, 15, y, 20); y += 26;
+        snprintf(buf, sizeof buf, "P     = %5.0f Вт", p.P);             text(w, buf, 15, y, 20); y += 26;
+        if (V > 1) {
+            snprintf(buf, sizeof buf, "на км = %5.1f Вт*ч", p.P / V / 3.6);
+            text(w, buf, 15, y, 20);
+        }
+
 
         if (quit_after > 0 && t >= quit_after) {
             if (shot) screenshot(w, shot);

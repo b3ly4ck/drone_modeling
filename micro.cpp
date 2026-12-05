@@ -63,6 +63,7 @@ int main(int argc, char** argv) {
     sf::RenderWindow w(sf::VideoMode(1000, 600), "drone micro", sf::Style::Close, cs);
     w.setFramerateLimit(60);
 
+    double Vopt = golden(energy_per_km, 0.5, 30);
     double V = 0, t = 0, ground = 0, sky = 0, spin = 0;
     bool autoV = true;
 
@@ -122,6 +123,9 @@ int main(int argc, char** argv) {
         box.setPosition(8, 10);
         box.setFillColor(sf::Color(255, 255, 255, 200));
         w.draw(box);
+        box.setSize(sf::Vector2f(362, 185));
+        box.setPosition(630, 22);
+        w.draw(box);
 
         char buf[200];
         float y = 15;
@@ -136,6 +140,23 @@ int main(int argc, char** argv) {
             text(w, buf, 15, y, 20);
         }
 
+        // шкала расхода на км: где мы сейчас и где оптимум
+        float bx = 640, by = 30, bw = 330;
+        text(w, "расход на км", bx, by - 5, 18);
+        for (int i = 1; i <= 200; i++) {
+            double v0 = 0.1 * (i - 1) + 0.1, v1 = 0.1 * i + 0.1;
+            double e0 = energy_per_km(v0), e1 = energy_per_km(v1);
+            if (e0 > 40 || e1 > 40) continue;
+            line(w, {bx + float(v0 / 20) * bw, by + 140 - float(e0) * 3},
+                    {bx + float(v1 / 20) * bw, by + 140 - float(e1) * 3}, sf::Color::Black, 2);
+        }
+        line(w, {bx, by + 140}, {bx + bw, by + 140}, sf::Color(120, 120, 120), 1);
+        float ox = bx + float(Vopt / 20) * bw;
+        line(w, {ox, by + 25}, {ox, by + 140}, sf::Color(0, 140, 70), 2);
+        snprintf(buf, sizeof buf, "опт. %.1f м/с", Vopt);
+        text(w, buf, ox + 5, by + 145, 16, sf::Color(0, 140, 70));
+        if (V > 1 && energy_per_km(V) < 40)
+            circle(w, bx + float(V / 20) * bw, by + 140 - float(energy_per_km(V)) * 3, 6, sf::Color(210, 60, 40));
 
         if (quit_after > 0 && t >= quit_after) {
             if (shot) screenshot(w, shot);

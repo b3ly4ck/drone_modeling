@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "model.hpp"
+#include "draw.hpp"
 
 const double E0 = 100.0;     // Вт*ч
 const double Emin = 20.0;    // резерв
@@ -40,16 +41,103 @@ void step(Drone& d, double dt) {
     d.E -= dE; d.t += dt; d.x += d.V * dt;
 }
 
-int main() {
+void drawDrone(sf::RenderWindow& w, float x, float y, double spin, bool flying, sf::Color c) {
+    sf::RectangleShape body(sf::Vector2f(40, 8));
+    body.setOrigin(20, 4);
+    body.setPosition(x, y);
+    body.setFillColor(c);
+    w.draw(body);
+    for (int k = -1; k <= 1; k += 2) {
+        float len = flying ? 26 * std::fabs(std::cos(spin + k)) : 26;
+        line(w, {x + k * 18 - len / 2, y - 9}, {x + k * 18 + len / 2, y - 9}, sf::Color(30, 30, 30), 3);
+        line(w, {x + k * 18, y - 4}, {x + k * 18, y - 9}, sf::Color(30, 30, 30), 2);
+        line(w, {x + k * 10, y + 4}, {x + k * 13, y + 12}, sf::Color(30, 30, 30), 2);
+    }
+}
+
+int main(int argc, char** argv) {
+    double quit_after = argc > 1 ? atof(argv[1]) : 0;
+    const char* shot = argc > 2 ? argv[2] : nullptr;
+    if (!font.loadFromFile("C:/Windows/Fonts/consola.ttf")) {
+        printf("font not found\n");
+        return 1;
+    }
+
     double Vmp = golden([](double V) { return power(V).P; }, 0.5, 30);
     double Vmr = golden(energy_per_km, 0.5, 30);
     double speeds[5] = {5, Vmp, Vmr, 17, 20};
+    sf::Color colors[5] = {sf::Color(150, 60, 160), sf::Color(30, 90, 200), sf::Color(0, 140, 70),
+                           sf::Color(220, 140, 0), sf::Color(210, 60, 40)};
     Drone d[5];
     start(d, 5, speeds);
-    for (int i = 0; i < 5; i++) {
-        while (!d[i].done) step(d[i], 1.0);
-        printf("V = %5.2f m/s  P = %6.1f W  t = %d:%02d  L = %.2f km\n",
-               d[i].V, d[i].P, int(d[i].t) / 60, int(d[i].t) % 60, d[i].x / 1000);
+
+    sf::ContextSettings cs;
+    cs.antialiasingLevel = 4;
+    sf::RenderWindow w(sf::VideoMode(1000, 600), "drone macro", sf::Style::Close, cs);
+    w.setFramerateLimit(60);
+
+    double real_t = 0, spin = 0;
+    bool pause = false;
+    float x0 = 120, x1 = 970;
+
+    while (w.isOpen()) {
+        sf::Event e;
+        while (w.pollEvent(e)) {
+            if (e.type == sf::Event::Closed) w.close();
+            if (e.type == sf::Event::KeyPressed) {
+                if (e.key.code == sf::Keyboard::Escape) w.close();
+                if (e.key.code == sf::Keyboard::Space) pause = !pause;
+                if (e.key.code == sf::Keyboard::R) start(d, 5, speeds);
+            }
+        }
+
+        double dt = 1.0 / 60;
+        real_t += dt;
+        if (!pause) {
+            spin += dt * 40;
+            for (int i = 0; i < 5; i++) {
+                step(d[i], dt * SPEEDUP);
+            }
+        }
+
+        w.clear(sf::Color(200, 225, 245));
+        double tmax = 0;
+        for (int i = 0; i < 5; i++) tmax = std::max(tmax, d[i].t);
+        char buf[200];
+        snprintf(buf, sizeof buf, "время полета %d:%02d   (ускорено x25)", int(tmax) / 60, int(tmax) % 60);
+        text(w, buf, 15, 10, 20);
+
+        for (int km = 0; km <= MAX_KM; km++) {
+            float x = x0 + km * (x1 - x0) / MAX_KM;
+            snprintf(buf, sizeof buf, "%d км", km);
+            text(w, buf, x - 15, 42, 15, sf::Color(80, 80, 80));
+        }
+
+        for (int i = 0; i < 5; i++) {
+            float top = 70 + i * 104;
+            float gy = top + 92;   // земля
+            sf::RectangleShape grass(sf::Vector2f(1000, 10));
+            grass.setPosition(0, gy);
+            grass.setFillColor(sf::Color(120, 170, 90));
+            w.draw(grass);
+
+            // скорость
+            snprintf(buf, sizeof buf, "%.1f м/с", d[i].V);
+            text(w, buf, 10, top + 12, 18, colors[i]);
+
+            float x = x0 + float(d[i].x / 1000 / MAX_KM) * (x1 - x0);
+            float y = gy - 64;
+            line(w, {x0, gy - 64}, {x, gy - 64}, sf::Color(colors[i].r, colors[i].g, colors[i].b, 90), 2);
+            drawDrone(w, x, y, spin, true, colors[i]);
+            snprintf(buf, sizeof buf, "%.2f км", d[i].x / 1000);
+            text(w, buf, x - 30, y - 38, 16, d[i].done ? colors[i] : sf::Color::Black);
+        }
+
+        if (quit_after > 0 && real_t >= quit_after) {
+            if (shot) screenshot(w, shot);
+            w.close();
+        }
+        w.display();
     }
     return 0;
 }

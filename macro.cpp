@@ -97,6 +97,7 @@ int main(int argc, char** argv) {
             spin += dt * 40;
             for (int i = 0; i < 5; i++) {
                 step(d[i], dt * SPEEDUP);
+                if (d[i].done && d[i].h > 0) d[i].h = std::max(0.0, d[i].h - dt / 1.5);  // посадка
             }
         }
 
@@ -121,14 +122,27 @@ int main(int argc, char** argv) {
             grass.setFillColor(sf::Color(120, 170, 90));
             w.draw(grass);
 
-            // скорость
+            // скорость и батарея
             snprintf(buf, sizeof buf, "%.1f м/с", d[i].V);
             text(w, buf, 10, top + 12, 18, colors[i]);
+            sf::RectangleShape bat(sf::Vector2f(80, 14));
+            bat.setPosition(10, top + 40);
+            bat.setFillColor(sf::Color::White);
+            bat.setOutlineColor(sf::Color(60, 60, 60));
+            bat.setOutlineThickness(1);
+            w.draw(bat);
+            double frac = d[i].E / E0;
+            sf::RectangleShape lvl(sf::Vector2f(80 * frac, 14));
+            lvl.setPosition(10, top + 40);
+            lvl.setFillColor(frac > 0.3 ? sf::Color(80, 180, 80) : sf::Color(220, 60, 40));
+            w.draw(lvl);
+            snprintf(buf, sizeof buf, "%3.0f%%", 100 * frac);
+            text(w, buf, 30, top + 56, 14);
 
             float x = x0 + float(d[i].x / 1000 / MAX_KM) * (x1 - x0);
-            float y = gy - 64;
+            float y = gy - 14 - float(d[i].h) * 50;
             line(w, {x0, gy - 64}, {x, gy - 64}, sf::Color(colors[i].r, colors[i].g, colors[i].b, 90), 2);
-            drawDrone(w, x, y, spin, true, colors[i]);
+            drawDrone(w, x, y, spin, d[i].h > 0, colors[i]);
             snprintf(buf, sizeof buf, "%.2f км", d[i].x / 1000);
             text(w, buf, x - 30, y - 38, 16, d[i].done ? colors[i] : sf::Color::Black);
         }

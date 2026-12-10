@@ -18,11 +18,12 @@ struct Power {
     int iters;
 };
 
-Power power(double V) {
+// V - скорость относительно воздуха, mass - масса вместе с грузом
+Power power(double V, double mass = m) {
     Power r;
     r.D = 0.5 * rho * CdS * V * V;
-    r.T = sqrt(m * g * m * g + r.D * r.D);
-    r.alpha = atan2(r.D, m * g);
+    r.T = sqrt(mass * g * mass * g + r.D * r.D);
+    r.alpha = atan2(r.D, mass * g);
 
     double vh2 = r.T / (2 * rho * A);   // v_h^2 (висение)
     double c = V * cos(r.alpha);
@@ -51,6 +52,14 @@ Power power(double V) {
 // расход энергии на км, Вт*ч/км
 double energy_per_km(double V) {
     return power(V).P / V / 3.6;
+}
+
+// то же с грузом и ветром: путь считается над землей, Vg = V - wind
+// (wind > 0 - встречный ветер)
+double cost_per_km(double V, double mass, double wind) {
+    double Vg = V - wind;
+    if (Vg < 0.1) return 1e9;   // против ветра не летим
+    return power(V, mass).P / Vg / 3.6;
 }
 
 // золотое сечение, минимум f на [a, b]

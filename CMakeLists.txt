@@ -19,8 +19,10 @@ find_package(Threads REQUIRED)
 add_executable(sweep src/sweep.cpp)
 target_link_libraries(sweep PRIVATE drone_model Threads::Threads)
 
+add_executable(flight src/flight.cpp)
+target_link_libraries(flight PRIVATE drone_model)
 
-foreach(t sweep)
+foreach(t sweep flight)
     target_compile_options(${t} PRIVATE -Wall -Wextra)
     if(MINGW AND NOT BUILD_SHARED_LIBS)
         target_link_options(${t} PRIVATE -static)   # exe без зависимостей от MSYS2

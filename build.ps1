@@ -9,6 +9,8 @@ if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
 cmake --build build -j 8
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 
-New-Item -ItemType Directory -Force output\maps | Out-Null
+New-Item -ItemType Directory -Force output\maps, output\flight | Out-Null
 .\build\sweep.exe output\maps
 if ($LASTEXITCODE -ne 0) { throw "sweep failed" }
+.\build\flight.exe output\flight
+if ($LASTEXITCODE -ne 0) { throw "flight failed" }

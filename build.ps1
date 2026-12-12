@@ -1,17 +1,14 @@
-# Build micro.exe and/or macro.exe (whichever .cpp exists). Run from PowerShell: .\build.ps1
+# Configure and build with CMake (MSYS2 g++ + make), then run both programs.
+# Run from PowerShell:  .\build.ps1
 $ErrorActionPreference = "Stop"
-$msys = "C:\msys64\ucrt64\bin"
-$env:PATH = "$msys;" + $env:PATH
+$env:PATH = "C:\msys64\ucrt64\bin;C:\msys64\usr\bin;" + $env:PATH
 Set-Location $PSScriptRoot
-foreach ($p in "micro", "macro") {
-    if (-not (Test-Path "$p.cpp")) { continue }
-    & "$msys\g++.exe" -O2 -Wall -o "$p.exe" "$p.cpp" -lsfml-graphics -lsfml-window -lsfml-system
-    if ($LASTEXITCODE -ne 0) { throw "build of $p failed" }
-    # copy SFML dlls next to the exe
-    foreach ($line in & C:\msys64\usr\bin\ldd.exe "$p.exe") {
-        if ($line -match "=> (/ucrt64/bin/\S+\.dll)") {
-            Copy-Item ("C:\msys64" + $Matches[1].Replace("/", "\")) . -Force
-        }
-    }
-    Write-Host "OK: $p.exe"
-}
+
+cmake -S . -B build -G "MSYS Makefiles" -DCMAKE_CXX_COMPILER=C:/msys64/ucrt64/bin/g++.exe
+if ($LASTEXITCODE -ne 0) { throw "cmake configure failed" }
+cmake --build build -j 8
+if ($LASTEXITCODE -ne 0) { throw "build failed" }
+
+New-Item -ItemType Directory -Force output\maps | Out-Null
+.\build\sweep.exe output\maps
+if ($LASTEXITCODE -ne 0) { throw "sweep failed" }

@@ -15,3 +15,9 @@ foreach ($p in "micro", "macro") {
     }
     Write-Host "OK: $p.exe"
 }
+# research: console program, no SFML
+if (Test-Path "research.cpp") {
+    & "$msys\g++.exe" -O2 -Wall -static -o research.exe research.cpp
+    if ($LASTEXITCODE -ne 0) { throw "build of research failed" }
+    Write-Host "OK: research.exe"
+}

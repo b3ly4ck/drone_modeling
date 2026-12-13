@@ -80,8 +80,29 @@ Fit fit(const std::vector<Segment>& tr) {
     return fit_line(tr, cds);
 }
 
+double model_P(const Fit& f, double V, double mass) {
+    return power_with(V, mass, f.cds, f.eta, f.pc).P;
+}
+
+// средняя относительная ошибка модели на выборке, %
+double mean_error(const Fit& f, const std::vector<Segment>& d) {
+    double s = 0;
+    for (const Segment& x : d) s += fabs(model_P(f, x.V, m + x.payload) - x.P) / x.P;
+    return 100 * s / d.size();
+}
+
+FILE* open_out(const std::string& path) {
+    FILE* f = fopen(path.c_str(), "w");
+    if (!f) {
+        printf("cannot write %s\n", path.c_str());
+        exit(1);
+    }
+    return f;
+}
+
 int main(int argc, char** argv) {
     std::string data_path = argc > 1 ? argv[1] : "data/segments.csv";
+    std::string out = argc > 2 ? argv[2] : "results";
     std::vector<Segment> data = load(data_path);
     std::vector<Segment> train = select(data, "train");
     printf("segments: %zu, train: %zu\n", data.size(), train.size());
@@ -94,5 +115,20 @@ int main(int argc, char** argv) {
     }
     Fit f = fit(train);
     printf("best: CdS = %.4f m^2, eta = %.3f, Pc = %.1f W, RMSE = %.2f W\n", f.cds, f.eta, f.pc, f.rmse);
+
+    // 2. Проверка на полетах, которых модель не видела
+    printf("\n2. Validation: mean relative error of power\n");
+    const char* splits[][2] = {{"train", "train (0, 500 g; 4-10 m/s)"},
+                               {"test_V12", "test: 12 m/s (faster than train)"},
+                               {"test_m250", "test: 250 g (between 0 and 500 g)"}};
+    for (auto& s : splits) {
+        std::vector<Segment> d = select(data, s[0]);
+        printf("  %-36s %4zu segments  %5.1f %%\n", s[1], d.size(), mean_error(f, d));
+    }
+    FILE* pred = open_out(out + "/predictions.csv");
+    fprintf(pred, "split,payload,V,P,P_model\n");
+    for (const Segment& x : data)
+        fprintf(pred, "%s,%.3f,%.4f,%.3f,%.3f\n", x.split.c_str(), x.payload, x.V, x.P, model_P(f, x.V, m + x.payload));
+    fclose(pred);
     return 0;
 }

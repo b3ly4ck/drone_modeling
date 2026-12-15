@@ -156,5 +156,51 @@ int main(int argc, char** argv) {
                 p[0] / V / 3.6, p[1] / V / 3.6, p[2] / V / 3.6);
     }
     fclose(cur);
+
+    // 4. Верификация и сходимость численных методов
+    printf("\n4. Verification and convergence\n");
+
+    // висение (V = 0): ответ известен из формулы v_h = sqrt(mg / (2 rho A))
+    double vh = sqrt(m * g / (2 * rho * A));
+    double vi0 = power_with(0, m, f.cds, f.eta, f.pc).vi;
+    printf("hover check: Newton v_i = %.12f, formula v_h = %.12f, diff = %.1e\n", vi0, vh, fabs(vi0 - vh));
+
+    // Ньютон при V = 10 м/с: ошибка e_k = |v_k - v*|, для квадратичной
+    // сходимости отношение e_{k+1} / e_k^2 должно быть примерно постоянным
+    std::vector<double> h;
+    double vstar = power_with(10, m, f.cds, f.eta, f.pc, &h).vi;
+    FILE* nw = open_out(out + "/newton.csv");
+    fprintf(nw, "k,error\n");
+    printf("Newton at V = 10 m/s:\n%4s %14s %16s\n", "k", "|v_k - v*|", "e_k+1 / e_k^2");
+    for (size_t k = 0; k < h.size(); k++) {
+        double ek = fabs(h[k] - vstar);
+        fprintf(nw, "%zu,%.3e\n", k, ek);
+        if (ek == 0) break;
+        double next = k + 1 < h.size() ? fabs(h[k + 1] - vstar) : 0;
+        printf("%4zu %14.3e %16.3f\n", k, ek, next > 0 ? next / (ek * ek) : 0.0);
+    }
+    fclose(nw);
+
+    // золотое сечение: интервал сжимается в 1.618 раза за шаг;
+    // ответ сравниваем с перебором по мелкой сетке
+    int evals = 0;
+    auto e0 = [&](double V) { evals++; return model_P(f, V, m) / V / 3.6; };
+    double Vg = golden(e0, 0.5, 30);
+    double best = 1e9, Vgrid = 0;
+    for (double V = 0.5; V <= 30; V += 1e-4) {
+        double e = model_P(f, V, m) / V / 3.6;
+        if (e < best) { best = e; Vgrid = V; }
+    }
+    int theory = (int)ceil(log(29.5 / 1e-7) / log((1 + sqrt(5.0)) / 2)) + 2;
+    printf("golden section: V = %.5f, function calls = %d (theory %d)\n", Vg, evals, theory);
+    printf("grid search (step 1e-4, 295000 calls): V = %.4f, diff = %.1e\n", Vgrid, fabs(Vg - Vgrid));
+    FILE* gs = open_out(out + "/golden.csv");
+    fprintf(gs, "step,width\n");
+    for (int k = 0; k <= theory - 2; k++) fprintf(gs, "%d,%.4e\n", k, 29.5 * pow((sqrt(5.0) - 1) / 2, k));
+    fclose(gs);
+
+    // подобранные параметры совпадают с константами в model.hpp
+    printf("fit vs model.hpp: CdS %.4f / %.4f, eta %.3f / %.3f, Pc %.1f / %.1f\n",
+           f.cds, CdS, f.eta, eta, f.pc, Pc);
     return 0;
 }

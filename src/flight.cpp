@@ -17,7 +17,7 @@ const double FRAME = 5;      // кадр каждые 5 с
 const double ALT = 100;      // высота полета, м
 const double LAND = 20;      // время посадки, с
 const double LANE = 0.8;     // расстояние между дронами на картинке, км
-const double ZSCALE = 5;     // высота на картинке увеличена в 5 раз
+const double ZSCALE = 10;    // высота на картинке увеличена в 10 раз
 
 struct Drone {
     double V, P;

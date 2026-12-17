@@ -1,6 +1,7 @@
 // Модель мощности квадрокоптера (общая для micro и macro)
 #pragma once
 #include <cmath>
+#include <vector>
 
 const double g = 9.81;
 const double rho = 1.225;   // плотность воздуха
@@ -18,10 +19,13 @@ struct Power {
     int iters;
 };
 
-// V - скорость относительно воздуха, mass - масса вместе с грузом
-Power power(double V, double mass = m) {
+// Мощность с явно заданными параметрами (нужно для подбора по данным).
+// V - скорость относительно воздуха, mass - масса вместе с грузом.
+// Если hist != nullptr, туда пишутся приближения метода Ньютона.
+Power power_with(double V, double mass, double cds, double eff, double pc,
+                 std::vector<double>* hist = nullptr) {
     Power r;
-    r.D = 0.5 * rho * CdS * V * V;
+    r.D = 0.5 * rho * cds * V * V;
     r.T = sqrt(mass * g * mass * g + r.D * r.D);
     r.alpha = atan2(r.D, mass * g);
 
@@ -31,6 +35,7 @@ Power power(double V, double mass = m) {
 
     // Ньютон для v_i * sqrt(c^2 + (s + v_i)^2) = v_h^2
     double v = sqrt(vh2);
+    if (hist) hist->push_back(v);
     r.iters = 0;
     for (int k = 0; k < 50; k++) {
         r.iters++;
@@ -39,14 +44,20 @@ Power power(double V, double mass = m) {
         double df = U + v * (s + v) / U;
         double dv = f / df;
         v -= dv;
+        if (hist) hist->push_back(v);
         if (fabs(dv) < 1e-12) break;
     }
     r.vi = v;
 
     r.Pi = kappa * r.T * r.vi;
     r.PD = r.D * V;
-    r.P = (r.Pi + r.PD) / eta + Pc;
+    r.P = (r.Pi + r.PD) / eff + pc;
     return r;
+}
+
+// Мощность с параметрами, подобранными по полетам
+Power power(double V, double mass = m) {
+    return power_with(V, mass, CdS, eta, Pc);
 }
 
 // расход энергии на км, Вт*ч/км

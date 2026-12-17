@@ -1,0 +1,36 @@
+﻿segments: 532, train: 318
+
+1. Fit on train flights (0 and 500 g, 4-10 m/s)
+     CdS        eta       Pc    RMSE, W
+   0.000      1.847    385.1      47.55
+   0.050      0.858    227.0      38.03
+   0.100      0.621     87.4      26.98
+   0.150      1.109    248.6      39.51
+   0.200      2.276    367.5      46.63
+   0.250      4.069    420.3      49.46
+   0.300      6.438    446.1      50.78
+best: CdS = 0.0946 m^2, eta = 0.611, Pc = 84.6 W, RMSE = 26.70 W
+
+2. Validation: mean relative error of power
+  train (0, 500 g; 4-10 m/s)            318 segments    4.2 %
+  test: 12 m/s (faster than train)       63 segments    5.0 %
+  test: 250 g (between 0 and 500 g)     151 segments    3.7 %
+
+3. Optimal speed (battery 100 Wh, 20 % reserve -> 80 Wh usable)
+ payload   V_mp (min P) V_mr (min E/km)     E/km, Wh  range, km
+     0 g           8.77          13.25        10.99       7.28
+   250 g           9.06          13.63        11.56       6.92
+   500 g           9.35          14.01        12.13       6.60
+
+4. Verification and convergence
+hover check: Newton v_i = 6.563905468136, formula v_h = 6.563905468136, diff = 0.0e+00
+Newton at V = 10 m/s:
+   k     |v_k - v*|    e_k+1 / e_k^2
+   0      2.737e+00            0.043
+   1      3.256e-01            0.047
+   2      4.949e-03            0.047
+   3      1.145e-06            0.047
+   4      6.173e-14            0.000
+golden section: V = 13.25494, function calls = 43 (theory 43)
+grid search (step 1e-4, 295000 calls): V = 13.2549, diff = 3.6e-05
+fit vs model.hpp: CdS 0.0946 / 0.0945, eta 0.611 / 0.611, Pc 84.6 / 84.6

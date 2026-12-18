@@ -73,13 +73,15 @@ double cost_per_km(double V, double mass, double wind) {
     return power(V, mass).P / Vg / 3.6;
 }
 
-// золотое сечение, минимум f на [a, b]
+// золотое сечение, минимум f на [a, b].
+// Если hist != nullptr, на каждом шаге туда пишутся a, b, x1, x2.
 template <class F>
-double golden(F f, double a, double b) {
+double golden(F f, double a, double b, std::vector<double>* hist = nullptr) {
     double r = (sqrt(5.0) - 1) / 2;
     double x1 = b - r * (b - a), x2 = a + r * (b - a);
     double f1 = f(x1), f2 = f(x2);
     while (b - a > 1e-7) {
+        if (hist) hist->insert(hist->end(), {a, b, x1, x2});
         if (f1 < f2) {
             b = x2; x2 = x1; f2 = f1;
             x1 = b - r * (b - a); f1 = f(x1);
